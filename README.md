@@ -11,14 +11,43 @@ All changes are minimal, reversible, and verified on snapshot `c681687` (~v0.14.
 
 ---
 
-## Quick map
+## Install (Claude Code Plugin)
+
+This repo is packaged as a Claude Code plugin marketplace. If you use Claude Code, install the skills with:
+
+```bash
+# Add this repo as a marketplace
+claude plugin marketplace add MounaIvan/hermes-feishu-patches
+
+# Install the plugin (brings in both skills)
+claude plugin install hermes-feishu-patches
+```
+
+Or in one shot (skip the marketplace step):
+
+```bash
+claude plugin install MounaIvan/hermes-feishu-patches
+```
+
+After install, the two skills become available as:
+
+- `/hermes-feishu-patches:hermes-feishu-thread-patch`
+- `/hermes-feishu-patches:hermes-feishu-suppress-progress`
+
+Claude will also auto-trigger them when you describe a matching problem (e.g. "my Feishu bot is cluttering the main chat").
+
+---
+
+## Manual install (without Claude Code)
+
+Just read the docs and apply the steps yourself:
 
 | You want | Read |
 |---|---|
-| Bot 回复自动建话题 + 严格 @ + 不推送 DM | [`thread-patch.md`](./thread-patch.md) |
-| 关掉 `execute_code` / `Interrupting` 心跳的刷屏 | [`suppress-progress.md`](./suppress-progress.md) |
+| Bot 回复自动建话题 + 严格 @ + 不推送 DM | [`skills/hermes-feishu-thread-patch/SKILL.md`](./skills/hermes-feishu-thread-patch/SKILL.md) |
+| 关掉 `execute_code` / `Interrupting` 心跳的刷屏 | [`skills/hermes-feishu-suppress-progress/SKILL.md`](./skills/hermes-feishu-suppress-progress/SKILL.md) |
 
-The two doc files can also be dropped into `~/.claude/skills/<name>/SKILL.md` if you use Claude Code — the YAML front-matter is already in skill format.
+Each doc has a self-contained walkthrough with backup → patch → verify → rollback steps.
 
 ---
 

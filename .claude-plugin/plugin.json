@@ -1,0 +1,11 @@
+{
+  "name": "hermes-feishu-patches",
+  "description": "Patches for Hermes Agent's Feishu/Lark adapter: auto-create topic threads for @-mentions, suppress in-progress tool chatter, strict mention gating, and SOUL.md tweak to prevent unsolicited DM pushes.",
+  "version": "1.0.0",
+  "author": {
+    "name": "MounaIvan"
+  },
+  "homepage": "https://github.com/MounaIvan/hermes-feishu-patches",
+  "license": "MIT",
+  "keywords": ["hermes-agent", "feishu", "lark", "skill", "bot", "thread"]
+}

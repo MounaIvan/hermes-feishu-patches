@@ -1,0 +1,14 @@
+{
+  "name": "hermes-feishu-patches",
+  "owner": {
+    "name": "MounaIvan"
+  },
+  "plugins": [
+    {
+      "name": "hermes-feishu-patches",
+      "source": ".",
+      "description": "Feishu/Lark adapter patches for Hermes Agent — auto-thread, strict @-gate, anti-DM-push, anti-spam",
+      "version": "1.0.0"
+    }
+  ]
+}

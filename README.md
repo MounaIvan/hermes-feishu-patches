@@ -17,7 +17,6 @@ All changes are minimal, reversible, and verified on snapshot `c681687` (~v0.14.
 |---|---|
 | Bot 回复自动建话题 + 严格 @ + 不推送 DM | [`thread-patch.md`](./thread-patch.md) |
 | 关掉 `execute_code` / `Interrupting` 心跳的刷屏 | [`suppress-progress.md`](./suppress-progress.md) |
-| 把方案推给上游 hermes-agent | [`upstream-contribution.md`](./upstream-contribution.md) |
 
 The two doc files can also be dropped into `~/.claude/skills/<name>/SKILL.md` if you use Claude Code — the YAML front-matter is already in skill format.
 
@@ -37,7 +36,7 @@ None of these are upstream bugs exactly — they're defaults that work for low-v
 
 ## Status
 
-Working in production for one bot since 2026-05-23. The thread-patch piece corresponds to upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990) (currently labeled as a duplicate, but it's symmetric to but distinct from the cited duplicate — see [`upstream-contribution.md`](./upstream-contribution.md)).
+Working in production for one bot since 2026-05-23. The thread-patch piece corresponds to upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990).
 
 ---
 

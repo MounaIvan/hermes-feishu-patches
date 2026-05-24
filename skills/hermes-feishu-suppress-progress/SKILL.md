@@ -185,7 +185,7 @@ grep -a -i "lark\|connected\|error\|traceback" ~/.hermes/restart.log | tail -15
 
 在 bot 所在群里发**全新**消息：
 
-> **@<bot名> 看看昨天的 UV**
+> **@<bot名> 跑一下能触发工具调用的提问**
 
 （或任何能触发工具调用 + 多步骤的提问）
 

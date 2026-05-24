@@ -1,74 +1,199 @@
 # Hermes Agent — Feishu/Lark Patches
 
-A handful of small, battle-tested patches and config tweaks that make a [Hermes Agent](https://github.com/NousResearch/hermes-agent) bot behave well in Feishu (Lark) group chats:
+> Make your [Hermes Agent](https://github.com/NousResearch/hermes-agent) bot behave in Feishu (Lark) group chats. Four small patches, each individually reversible, verified in production.
 
-- **Reply into a topic thread (话题) instead of cluttering the main chat** — one-line source patch
-- **Only respond when explicitly @-mentioned** — `.env` config (no patch)
-- **Don't push duplicate reports to DMs** — `SOUL.md` rule (no restart needed)
-- **Suppress in-progress / tool-call chatter** — `config.yaml` platform override (no patch)
-
-All changes are minimal, reversible, and verified on snapshot `c681687` (~v0.14.0) as of 2026-05.
+[![Plugin: Claude Code](https://img.shields.io/badge/Claude_Code-plugin-7c5cff?style=flat-square)](https://github.com/MounaIvan/hermes-feishu-patches)
+[![Verified on](https://img.shields.io/badge/Verified_on-Hermes_v0.14.0-blue?style=flat-square)](https://github.com/NousResearch/hermes-agent)
+[![Upstream issue](https://img.shields.io/badge/Upstream-%2330990-orange?style=flat-square)](https://github.com/NousResearch/hermes-agent/issues/30990)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
 
 ---
 
-## Install (Claude Code Plugin)
+## What problem does this solve?
 
-This repo is packaged as a Claude Code plugin marketplace. If you use Claude Code, install the skills with:
+The Hermes Feishu adapter works fine in 1-on-1 DMs. In **shared group chats**, four behaviors get rough:
+
+| # | Symptom (before) | What you actually want (after) |
+|---|---|---|
+| 1 | Bot replies dump straight into the main chat, drowning everyone | Replies auto-create a **topic thread (话题)**; main chat only shows your question + a "N 条回复" entry |
+| 2 | Any group message mentioning bot's name **by text** triggers a reply (even casual chatter like "爱酱真好用") | Bot only responds to **explicit `@-mentions`** |
+| 3 | Long reports split into "short summary in group + full report via DM" — surprises users who wanted in-channel | Full report stays **in the thread**, no DM push |
+| 4 | Every tool call shows `🐍 execute_code: ...` and `⚡ Interrupting iteration 12/60` mid-conversation | Only the **final answer** appears; tool-call chatter hidden |
+
+### Before vs After (schematic)
+
+**Before** — main chat is a mess:
+```
+[Group: 运营大部队]
+─────────────────────────────────────────
+Mouna  @爱酱 看看最近一个月的UV趋势
+爱酱   🐍 execute_code: "import requests..."        ← noise
+爱酱   ⚡ Interrupting current task ... iteration 7/60  ← noise
+爱酱   ⚡ session_search ... iteration 13/60          ← noise
+爱酱   ✅ Approved permanently                        ← noise
+爱酱   已帮用户完成近30天UV分析,完整版我私聊推送了    ← summary only
+                                                    ← (full report → DM)
+```
+
+**After** — main chat clean, full answer in the topic:
+```
+[Group: 运营大部队]
+─────────────────────────────────────────
+Mouna  @爱酱 看看最近一个月的UV趋势
+       └─ 💬 12 条回复  ← click to expand the topic
+
+       (inside the topic thread:)
+       爱酱  📊 小程序近30天 UV 趋势分析报告
+             整体趋势 +18.4%, 周末效应 -3.7%,
+             ... (full multi-paragraph report) ...
+```
+
+<!-- TODO: 截两张飞书实际界面图替换上面的 ASCII art，放到 docs/images/ 下：
+     - docs/images/before.png  (主流刷屏的样子)
+     - docs/images/after.png   (主流只剩话题入口的样子)
+-->
+
+---
+
+## Quick Start (3 minutes if you use Claude Code)
 
 ```bash
-# Add this repo as a marketplace
+# 1. Add this repo as a plugin marketplace
 claude plugin marketplace add MounaIvan/hermes-feishu-patches
 
-# Install the plugin (brings in both skills)
+# 2. Install
 claude plugin install hermes-feishu-patches
 ```
 
-Or in one shot (skip the marketplace step):
+Claude will then auto-trigger the right skill when you describe a matching problem (e.g. "my Feishu bot keeps spamming the channel" → triggers `hermes-feishu-suppress-progress`).
 
-```bash
-claude plugin install MounaIvan/hermes-feishu-patches
-```
-
-After install, the two skills become available as:
+You can also invoke them explicitly:
 
 - `/hermes-feishu-patches:hermes-feishu-thread-patch`
 - `/hermes-feishu-patches:hermes-feishu-suppress-progress`
 
-Claude will also auto-trigger them when you describe a matching problem (e.g. "my Feishu bot is cluttering the main chat").
-
 ---
 
-## Manual install (without Claude Code)
+## Quick Start (manual, ~10 minutes)
 
-Just read the docs and apply the steps yourself:
+Pick the symptom you have, follow the doc:
 
-| You want | Read |
+| Symptom | Doc |
 |---|---|
-| Bot 回复自动建话题 + 严格 @ + 不推送 DM | [`skills/hermes-feishu-thread-patch/SKILL.md`](./skills/hermes-feishu-thread-patch/SKILL.md) |
-| 关掉 `execute_code` / `Interrupting` 心跳的刷屏 | [`skills/hermes-feishu-suppress-progress/SKILL.md`](./skills/hermes-feishu-suppress-progress/SKILL.md) |
+| Bot replies clutter main chat & no topic thread is created | [`skills/hermes-feishu-thread-patch/SKILL.md`](./skills/hermes-feishu-thread-patch/SKILL.md) |
+| Bot replies even without `@` (responds to name-only mentions) | Same doc, **Part 1.5** |
+| Bot splits long reports into group summary + DM detail | Same doc, **Part 2 (SOUL.md rule)** |
+| `🐍 execute_code` and `⚡ Interrupting` flood the channel | [`skills/hermes-feishu-suppress-progress/SKILL.md`](./skills/hermes-feishu-suppress-progress/SKILL.md) |
 
-Each doc has a self-contained walkthrough with backup → patch → verify → rollback steps.
-
----
-
-## Why this exists
-
-The Hermes Feishu adapter's default behavior in busy shared channels is rough:
-
-1. Bot replies to `@-mentions` go straight into the main chat, including any `🐍 execute_code` previews and `⚡ Interrupting iteration N/60` heartbeats — quickly drowning everyone else.
-2. If bot identity env vars (`FEISHU_BOT_OPEN_ID`, `FEISHU_BOT_NAME`) aren't set, a name-match fallback accepts *any* message mentioning the bot's name by text — so casual chatter triggers the agent.
-3. The agent itself sometimes splits long responses into a short "summary in group + full report via DM" pattern, which surprises users who just wanted an in-channel answer.
-
-None of these are upstream bugs exactly — they're defaults that work for low-volume direct-message use but break down in shared channels. The patches here solve each one with the smallest possible change.
+Each doc is self-contained: backup → patch → diff → restart → verify → rollback.
 
 ---
 
-## Status
+## How it works (5-minute mental model)
 
-Working in production for one bot since 2026-05-23. The thread-patch piece corresponds to upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990).
+```mermaid
+flowchart TD
+    A[User sends message in group] --> B{Has @-mention of bot?}
+    B -- No --> C[Drop silently<br/>fix #2: requires<br/>FEISHU_BOT_OPEN_ID in .env]
+    B -- Yes --> D[Adapter receives event]
+    D --> E[Agent runs<br/>thinks, calls tools]
+    E --> F{Send progress<br/>messages?}
+    F -- "Default: yes" --> G[execute_code + Interrupting<br/>flood main chat]
+    F -- "fix #4:<br/>display.platforms.feishu" --> H[Silent during work]
+    H --> I[Final answer ready]
+    G --> I
+    I --> J{How to reply?}
+    J -- "Default" --> K[Post to main chat<br/>via Feishu create endpoint]
+    J -- "fix #1:<br/>reply_in_thread = bool(reply_to)" --> L[Post via reply endpoint<br/>with reply_in_thread=true]
+    L --> M[Feishu auto-creates<br/>topic thread]
+    K --> N[Main chat cluttered]
+    M --> O[Main chat shows<br/>only 'N replies' entry]
+```
+
+The four fixes target **four distinct points in the inbound→outbound pipeline**:
+
+1. **Fix #2** (mention gating) — gates inbound at the adapter's `_should_accept_group_message`
+2. **Fix #4** (suppress progress) — config-level switch in `display.platforms.feishu`
+3. **Fix #3** (no DM push) — agent-level rule in `SOUL.md` (LLM behavior, not code)
+4. **Fix #1** (topic thread) — outbound API call in `_send_raw_message`
+
+That's why **the four fixes are orthogonal**: any combination works. Most people want all four.
+
+---
+
+## What's actually changed (code-level summary)
+
+| Fix | File | Change |
+|---|---|---|
+| #1 Topic thread | `gateway/platforms/feishu.py` line ~3658 | `reply_in_thread = bool((metadata or {}).get("thread_id"))` → `reply_in_thread = bool(reply_to)` |
+| #2 Strict @-gate | `~/.hermes/.env` | Add `FEISHU_BOT_OPEN_ID="ou_..."` + `FEISHU_BOT_NAME="..."` |
+| #3 No DM push | `~/.hermes/SOUL.md` | Append a rule block |
+| #4 Suppress progress | `~/.hermes/config.yaml` | Add `display.platforms.feishu.{tool_progress: 'off', interim_assistant_messages: false}` |
+
+Total source-code patch surface: **1 line**. Everything else is config/persona.
+
+---
+
+## FAQ
+
+### Q: Will `hermes update` overwrite these patches?
+
+| Fix | Survives `hermes update`? |
+|---|---|
+| #1 (source patch) | ❌ No — re-apply after update (~30 sec) |
+| #2 (`.env`) | ✅ Yes |
+| #3 (`SOUL.md`) | ✅ Yes |
+| #4 (`config.yaml`) | ✅ Yes |
+
+The thread-patch doc explains exactly how to re-apply #1 after an update.
+
+### Q: Does fix #1 break anything?
+
+No measurable regression. Specifically:
+- **Scheduled pushes** (daily reports via cron) use `delivery.py` → `create` endpoint with `reply_to=None`. They never hit the patched branch. Still post to main chat.
+- **In-thread replies** (you @ bot from inside an existing thread) keep working — Feishu's reply API routes by `message_id` regardless.
+- **Multi-chunk long responses** share one `reply_to`, so the first chunk creates the thread and subsequent chunks join it (Feishu API behavior).
+
+### Q: My Feishu bot is on a different version. Will this still work?
+
+Verified on snapshot `c681687` (~v0.14.0, May 2026). The line numbers in the docs are approximate — use `grep -n "reply_in_thread = bool" gateway/platforms/feishu.py` to find the right spot in your version. The fix's *content* (`bool(reply_to)`) is stable.
+
+### Q: How do I roll back?
+
+Each doc has a Rollback section. TL;DR:
+
+```bash
+# Fix #1 (source)
+ssh hermes 'cd ~/.hermes/hermes-agent && git checkout gateway/platforms/feishu.py'
+
+# Fix #2-4 (config-level)
+# Restore the .bak file each step creates (timestamped).
+```
+
+### Q: Does this work with other Hermes-supported platforms (Slack, Telegram)?
+
+- **Fix #4 (suppress progress)** — yes, swap `feishu` for `slack`/`telegram` under `display.platforms.*`
+- **Fix #1 (topic thread)** — no, that's Feishu-specific (`reply_in_thread` is a Lark API parameter)
+- **Fix #2 (strict @-gate)** — Hermes already does this by default for most platforms; only Feishu has the name-fallback issue
+
+---
+
+## Why I built this
+
+I run a small Feishu bot (爱酱) in a Bonjour community workspace for daily data reporting. Default Hermes behavior worked for the bot's DM use, but the moment I put it in a shared group, it flooded the channel. After a long debugging session (full timeline in upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990)), these four patches converged. Sharing in case anyone else has the same pain.
+
+---
+
+## Upstream status
+
+Fix #1 corresponds to upstream issue [NousResearch/hermes-agent#30990](https://github.com/NousResearch/hermes-agent/issues/30990) (Open, labels: `P3`, `comp/gateway`, `duplicate`, `platform/feishu`, `type/feature`).
+
+The `duplicate` label appears to be a triage mis-judgment — the cited duplicate (#29466) is about the **opposite** direction (DM replies *incorrectly* in threads). They're symmetric but distinct.
+
+A 1-line PR is drafted and ready; will attach if/when a maintainer indicates interest.
 
 ---
 
 ## License
 
-MIT — use, fork, adapt freely.
+MIT — use, fork, adapt freely. PRs welcome if you extend the patch set or find better fixes.

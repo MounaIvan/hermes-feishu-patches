@@ -16,7 +16,7 @@ The Hermes Feishu adapter works fine in 1-on-1 DMs. In **shared group chats**, f
 | # | Symptom (before) | What you actually want (after) |
 |---|---|---|
 | 1 | Bot replies dump straight into the main chat, drowning everyone | Replies auto-create a **topic thread (话题)**; main chat only shows your question + a "N 条回复" entry |
-| 2 | Any group message mentioning bot's name **by text** triggers a reply (even casual chatter like "爱酱真好用") | Bot only responds to **explicit `@-mentions`** |
+| 2 | Any group message mentioning bot's name **by text** triggers a reply (even casual chatter like "MyBot真好用") | Bot only responds to **explicit `@-mentions`** |
 | 3 | Long reports split into "short summary in group + full report via DM" — surprises users who wanted in-channel | Full report stays **in the thread**, no DM push |
 | 4 | Every tool call shows `🐍 execute_code: ...` and `⚡ Interrupting iteration 12/60` mid-conversation | Only the **final answer** appears; tool-call chatter hidden |
 
@@ -24,27 +24,27 @@ The Hermes Feishu adapter works fine in 1-on-1 DMs. In **shared group chats**, f
 
 **Before** — main chat is a mess:
 ```
-[Group: 运营大部队]
+[Group: Team Channel]
 ─────────────────────────────────────────
-Mouna  @爱酱 看看最近一个月的UV趋势
-爱酱   🐍 execute_code: "import requests..."        ← noise
-爱酱   ⚡ Interrupting current task ... iteration 7/60  ← noise
-爱酱   ⚡ session_search ... iteration 13/60          ← noise
-爱酱   ✅ Approved permanently                        ← noise
-爱酱   已帮用户完成近30天UV分析,完整版我私聊推送了    ← summary only
-                                                    ← (full report → DM)
+Alice  @MyBot show last month's metrics
+MyBot   🐍 execute_code: "import requests..."        ← noise
+MyBot   ⚡ Interrupting current task ... iteration 7/60  ← noise
+MyBot   ⚡ session_search ... iteration 13/60          ← noise
+MyBot   ✅ Approved permanently                        ← noise
+MyBot   Done — analysis ready, full version pushed to your DM    ← summary only
+                                                    ← (full report → DM, unsolicited)
 ```
 
 **After** — main chat clean, full answer in the topic:
 ```
-[Group: 运营大部队]
+[Group: Team Channel]
 ─────────────────────────────────────────
-Mouna  @爱酱 看看最近一个月的UV趋势
+Alice  @MyBot show last month's metrics
        └─ 💬 12 条回复  ← click to expand the topic
 
        (inside the topic thread:)
-       爱酱  📊 小程序近30天 UV 趋势分析报告
-             整体趋势 +18.4%, 周末效应 -3.7%,
+       MyBot  📊 Weekly Metrics Report
+             Overall +18.4%, weekend effect -3.7%,
              ... (full multi-paragraph report) ...
 ```
 
@@ -180,7 +180,7 @@ ssh hermes 'cd ~/.hermes/hermes-agent && git checkout gateway/platforms/feishu.p
 
 ## Why I built this
 
-I run a small Feishu bot (爱酱) in a Bonjour community workspace for daily data reporting. Default Hermes behavior worked for the bot's DM use, but the moment I put it in a shared group, it flooded the channel. After a long debugging session (full timeline in upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990)), these four patches converged. Sharing in case anyone else has the same pain.
+I run a small Feishu bot (MyBot) in a a community workspace for daily data reporting. Default Hermes behavior worked for the bot's DM use, but the moment I put it in a shared group, it flooded the channel. After a long debugging session (full timeline in upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990)), these four patches converged. Sharing in case anyone else has the same pain.
 
 ---
 

@@ -13,7 +13,7 @@ description: One-line patch to Hermes Agent's Feishu/Lark adapter so bot replies
 
 1. **bot 回复灌主流刷屏** → 想要：自动建话题，主流只剩「N 条回复」入口
 2. **bot 群发摘要 + 私聊推详细分两份** → 想要：完整内容直接在群话题里发，不要私聊推
-3. **bot 在没 @ 的情况下也响应**（比如群里别人说"爱酱真好用"，bot 就开始回复）→ 想要：必须明确 @ 才响应
+3. **bot 在没 @ 的情况下也响应**（比如群里别人说"MyBot真好用"，bot 就开始回复）→ 想要：必须明确 @ 才响应
 
 **修法**：1 行源码 patch + 1 段 SOUL.md 规则 + 2 个 `.env` 变量。
 
@@ -129,7 +129,7 @@ ssh hermes 'nohup ~/.hermes/hermes-agent/venv/bin/python -m hermes_cli.main gate
 
 ### 怎么验证
 
-群里发一条**不带 @** 的"爱酱测试"消息——应该被忽略，agent.log 里出现 `Dropping group message that failed mention/policy gate`。
+群里发一条**不带 @** 的"MyBot测试"消息——应该被忽略，agent.log 里出现 `Dropping group message that failed mention/policy gate`。
 
 ---
 

@@ -1,0 +1,46 @@
+# Hermes Agent — Feishu/Lark Patches
+
+A handful of small, battle-tested patches and config tweaks that make a [Hermes Agent](https://github.com/NousResearch/hermes-agent) bot behave well in Feishu (Lark) group chats:
+
+- **Reply into a topic thread (话题) instead of cluttering the main chat** — one-line source patch
+- **Only respond when explicitly @-mentioned** — `.env` config (no patch)
+- **Don't push duplicate reports to DMs** — `SOUL.md` rule (no restart needed)
+- **Suppress in-progress / tool-call chatter** — `config.yaml` platform override (no patch)
+
+All changes are minimal, reversible, and verified on snapshot `c681687` (~v0.14.0) as of 2026-05.
+
+---
+
+## Quick map
+
+| You want | Read |
+|---|---|
+| Bot 回复自动建话题 + 严格 @ + 不推送 DM | [`thread-patch.md`](./thread-patch.md) |
+| 关掉 `execute_code` / `Interrupting` 心跳的刷屏 | [`suppress-progress.md`](./suppress-progress.md) |
+| 把方案推给上游 hermes-agent | [`upstream-contribution.md`](./upstream-contribution.md) |
+
+The two doc files can also be dropped into `~/.claude/skills/<name>/SKILL.md` if you use Claude Code — the YAML front-matter is already in skill format.
+
+---
+
+## Why this exists
+
+The Hermes Feishu adapter's default behavior in busy shared channels is rough:
+
+1. Bot replies to `@-mentions` go straight into the main chat, including any `🐍 execute_code` previews and `⚡ Interrupting iteration N/60` heartbeats — quickly drowning everyone else.
+2. If bot identity env vars (`FEISHU_BOT_OPEN_ID`, `FEISHU_BOT_NAME`) aren't set, a name-match fallback accepts *any* message mentioning the bot's name by text — so casual chatter triggers the agent.
+3. The agent itself sometimes splits long responses into a short "summary in group + full report via DM" pattern, which surprises users who just wanted an in-channel answer.
+
+None of these are upstream bugs exactly — they're defaults that work for low-volume direct-message use but break down in shared channels. The patches here solve each one with the smallest possible change.
+
+---
+
+## Status
+
+Working in production for one bot since 2026-05-23. The thread-patch piece corresponds to upstream issue [#30990](https://github.com/NousResearch/hermes-agent/issues/30990) (currently labeled as a duplicate, but it's symmetric to but distinct from the cited duplicate — see [`upstream-contribution.md`](./upstream-contribution.md)).
+
+---
+
+## License
+
+MIT — use, fork, adapt freely.
